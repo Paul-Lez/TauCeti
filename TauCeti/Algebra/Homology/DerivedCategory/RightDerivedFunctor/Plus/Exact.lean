@@ -94,6 +94,26 @@ lemma mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app
         G.rightDerivedFunctorPlus.map (F.mapDerivedCategoryPlusFactorsh.inv.app K) := by
   exact TwoSquare.hComp_app _ _ _
 
+/-- Exact precomposition is right derived if its composition unit is an isomorphism on
+the images of bounded-below complexes of injective objects. -/
+theorem isRightDerivedFunctor_mapDerivedCategoryPlus_comp_of_unit_isIso
+    [EnoughInjectives C]
+    (G : D ⥤ B) [G.Additive] [EnoughInjectives D]
+    (h : ∀ K : HomotopyCategory.Plus (InjectiveObject C),
+      IsIso (G.rightDerivedFunctorPlusUnith.app
+        (F.mapHomotopyCategoryPlus.obj
+          ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K)))) :
+    (F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus).IsRightDerivedFunctor
+      (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G)
+      (HomotopyCategory.Plus.quasiIso C) :=
+  (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
+    (fun K ↦ by
+      rw [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
+      have : IsIso (G.rightDerivedFunctorPlusUnith.app
+          (F.mapHomotopyCategoryPlus.obj
+            ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K))) := h K
+      infer_instance)
+
 /-- Precomposition by an exact injective-preserving functor computes the corresponding
 right derived functor. -/
 instance [EnoughInjectives C] [F.PreservesInjectiveObjects]
@@ -101,16 +121,12 @@ instance [EnoughInjectives C] [F.PreservesInjectiveObjects]
     (F.mapDerivedCategoryPlus ⋙ G.rightDerivedFunctorPlus).IsRightDerivedFunctor
       (F.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith G)
       (HomotopyCategory.Plus.quasiIso C) :=
-  (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
-    (fun K ↦ by
-      rw [mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
+  F.isRightDerivedFunctor_mapDerivedCategoryPlus_comp_of_unit_isIso
+    G fun K ↦ by
       let X := F.mapHomotopyCategoryPlus.obj ((InjectiveObject.ι C).mapHomotopyCategoryPlus.obj K)
-      -- Unfolding mapHomotopyCategoryPlus and the homotopy-category quotient identifies
-      -- the terms of X with F applied to the corresponding injective objects of K.
       have : ∀ n : ℤ, Injective (X.obj.as.X n) := fun n ↦
         F.injective_obj_of_injective (K.obj.as.X n).property
-      have : IsIso (G.rightDerivedFunctorPlusUnith.app X) := inferInstance
-      infer_instance)
+      infer_instance
 
 /-- Exact postcomposition commutes with the bounded below right derived functor. -/
 def rightDerivedFunctorPlusCompMapDerivedCategoryPlusIso

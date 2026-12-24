@@ -12,7 +12,8 @@ public import TauCeti.Topology.Sheaves.Cohomology.Godement.Basic
 public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Cohomology.Restriction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Exact
--- The unit component equation uses private proof auxiliaries needed by the kernel.
+-- The right-derived unit component equation is hidden by `no_expose`; its explicit factorization
+-- is needed to transfer the unit isomorphism to the homotopy-category unit below.
 import all Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.CategoryTheory.Abelian.RightDerived
@@ -731,6 +732,29 @@ variable {X : TopCat.{u}} {R : Type u} [Ring R]
   [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}]
 
+omit [HasDerivedCategory AddCommGrpCat] in
+/-- An isomorphism of the bounded-below unit on a complex gives an isomorphism of the
+homotopy-category unit at any isomorphic quotient object. -/
+private theorem isIso_rightDerivedFunctorPlusUnith_app_of_isIso_rightDerivedFunctorPlusUnit_app
+    {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
+    [HasDerivedCategory C] [HasDerivedCategory D]
+    (F : C ⥤ D) [F.Additive] [EnoughInjectives C]
+    (K : CochainComplex.Plus C) {L : HomotopyCategory.Plus C}
+    (e : (HomotopyCategory.Plus.quotient C).obj K ≅ L)
+    (h : IsIso (F.rightDerivedFunctorPlusUnit.app K)) :
+    IsIso (F.rightDerivedFunctorPlusUnith.app L) := by
+  rw [F.rightDerivedFunctorPlusUnit_app] at h
+  have h₁ := (isIso_comp_left_iff _ _).mp h
+  have h₂ := (isIso_comp_left_iff _ _).mp h₁
+  have h₃ : IsIso (F.rightDerivedFunctorPlusUnith.app
+      ((HomotopyCategory.Plus.quotient C).obj K)) :=
+    (isIso_comp_right_iff _ _).mp h₂
+  have hcomp : IsIso ((F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh).map e.hom ≫
+      F.rightDerivedFunctorPlusUnith.app L) := by
+    rw [F.rightDerivedFunctorPlusUnith.naturality e.hom]
+    exact IsIso.comp_isIso' h₃ inferInstance
+  exact (isIso_comp_left_iff _ _).mp hcomp
+
 /-- The exact underlying-abelian sheaf functor followed by derived global sections is a
 right derived functor of their composite. -/
 instance isRightDerivedFunctor_mapDerivedCategoryPlus_forget_Γ :
@@ -747,24 +771,21 @@ instance isRightDerivedFunctor_mapDerivedCategoryPlus_forget_Γ :
   let U := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
   let P := sheafCompose (Opens.grothendieckTopology X) U
   let A := Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}
-  refine (HomotopyCategory.Plus.localizerMorphism_derives _).isRightDerivedFunctor_of_isIso _
-    (fun K ↦ ?_)
-  rw [Functor.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
+  let C := Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)
+  let I := InjectiveObject.ι C
+  apply P.isRightDerivedFunctor_mapDerivedCategoryPlus_comp_of_unit_isIso A
+  intro K
   obtain ⟨L, rfl⟩ := HomotopyCategory.Plus.quotient_obj_surjective K
-  let I := InjectiveObject.ι (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))
   let M := P.mapCochainComplexPlus.obj (I.mapCochainComplexPlus.obj L)
   have hM : ∀ n, TopCat.Presheaf.IsFlasque (M.obj.X n).obj := fun n ↦ by
     have : Injective ((L.obj.X n).obj) := (L.obj.X n).property
     exact TopCat.Presheaf.isFlasque_comp (L.obj.X n).obj.obj U
   have h := isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque M hM
-  rw [Functor.rightDerivedFunctorPlusUnit_app] at h
-  have h₁ := (isIso_comp_left_iff _ _).mp h
-  have h₂ := (isIso_comp_left_iff _ _).mp h₁
-  have h₃ := (isIso_comp_right_iff _ _).mp h₂
-  have : IsIso (A.rightDerivedFunctorPlusUnith.app
-      (P.mapHomotopyCategoryPlus.obj
-        (I.mapHomotopyCategoryPlus.obj ((HomotopyCategory.Plus.quotient _).obj L)))) := h₃
-  infer_instance
+  let e := (P.quotientCompMapHomotopyCategoryPlusIso.app
+      (I.mapCochainComplexPlus.obj L)).symm ≪≫
+    P.mapHomotopyCategoryPlus.mapIso (I.quotientCompMapHomotopyCategoryPlusIso.app L).symm
+  exact isIso_rightDerivedFunctorPlusUnith_app_of_isIso_rightDerivedFunctorPlusUnit_app
+    A M e h
 
 end
 
